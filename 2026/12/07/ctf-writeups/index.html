@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN" id="top">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>12.7题 · Taffy</title><meta name="description" content="2024 年第二届长城杯初赛的两道逆向题解。dump 是逐字节编码，ezCsky 涉及 C-SKY、RC4 和相邻字节异或。">
+  <link rel="canonical" href="https://taffy.xin/2026/12/07/ctf-writeups/"><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <meta name="color-scheme" content="light dark"><meta name="theme-color" content="#f7f8fa">
+  <meta property="og:type" content="article"><meta property="og:title" content="12.7题 · Taffy"><meta property="og:description" content="2024 年第二届长城杯初赛的两道逆向题解。dump 是逐字节编码，ezCsky 涉及 C-SKY、RC4 和相邻字节异或。"><meta property="og:url" content="https://taffy.xin/2026/12/07/ctf-writeups/"><meta property="og:site_name" content="Taffy 的学习手记"><meta property="og:locale" content="zh_CN"><meta name="twitter:card" content="summary">
+  <script>(()=>{document.documentElement.classList.add('js');try{const t=localStorage.getItem('taffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}})();</script>
+  <link rel="stylesheet" href="/css/taffy.css?v=97328b5d8782"><script src="/js/taffy.js?v=270c802d1d26" defer></script>
+  <link rel="stylesheet" href="/css/music.css?v=56761fa14e0e"><script src="/js/music.js?v=e7cfc3310bb4" defer></script>
+
+</head><body><a class="skip-link" href="#main">跳到主要内容</a>
+    <header class="site-header"><div class="shell header-inner">
+      <a class="brand" href="/" aria-label="Taffy 博客首页"><span class="brand-mark">t<span>.</span></span><span>Taffy<span class="brand-dot">.</span></span></a>
+      <nav class="site-nav" id="site-nav" aria-label="主导航"><a href="/">首页</a><a href="/archives/?v=20261115-alpine-meadow">文章归档</a><a href="/about/">关于我</a></nav>
+      <div class="header-actions"><button class="icon-button js-only" type="button" data-search-open aria-label="搜索文章"><svg class="icon " width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg></button><button class="icon-button theme-toggle js-only" type="button" aria-label="切换到深色模式" aria-pressed="false"><svg class="icon moon-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14A8.5 8.5 0 0 1 10 4a8.5 8.5 0 1 0 10 10Z"/></svg><svg class="icon sun-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button><span class="header-divider"></span><a class="icon-button github-top" href="https://github.com/cfy42568b-cmd" target="_blank" rel="noopener noreferrer" aria-label="在新标签页打开 GitHub"><svg class="icon " width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-4 1-4-2-6-2m12 5v-4c0-1-.4-1.8-1-2 3-.4 6-1.5 6-6a4.7 4.7 0 0 0-1.3-3.3c.2-.8.3-2.3-.2-3.7 0 0-1.1-.3-3.6 1.3a12 12 0 0 0-6 0C6.4 2.7 5.3 3 5.3 3c-.5 1.4-.4 2.9-.2 3.7A4.7 4.7 0 0 0 3.8 10c0 4.5 3 5.6 6 6-.6.2-1 1-1 2v4"/></svg></a><button class="icon-button menu-toggle js-only" type="button" aria-label="展开导航菜单" aria-controls="site-nav" aria-expanded="false"><svg class="icon " width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+    </div></header><div class="reading-progress" aria-hidden="true"><span></span></div><main id="main" class="shell inner-main article-main"><a class="text-link back-link" href="/"><svg class="icon " width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg> 返回所有记录</a><div class="article-layout"><article class="article-paper" itemscope itemtype="https://schema.org/BlogPosting"><header class="article-heading"><div class="post-meta"><span class="tag">CTF 题解</span><time datetime="2026-12-07" itemprop="datePublished">2026.12.07</time></div><h1 itemprop="headline">12.7题</h1><div class="article-author"><span class="mini-avatar" aria-hidden="true">t.</span><span itemprop="author" itemscope itemtype="https://schema.org/Person"><span itemprop="name">Taffy</span></span><span>·</span><span>2024 年长城杯 · 逆向工程</span></div></header><div class="article-entry" itemprop="articleBody">
+<p>2024 年第二届长城杯初赛的两道逆向题解。dump 是逐字节编码，ezCsky 涉及 C-SKY、RC4 和相邻字节异或。</p>
+<h2 id="dump">1. dump</h2>
+<blockquote>
+<p>字符编码算法。正确的 flag 长度为 22，第 13 位为 <code>4</code>。</p>
+</blockquote>
+<p><a href="https://raw.githubusercontent.com/CTF-Archives/2024-CCB-CISCN-Quals/main/attachments/dump.zip">下载原题附件</a></p>
+<h3 id="题目信息">题目信息</h3>
+<table>
+<thead>
+<tr class="header">
+<th>项目</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>赛事</td>
+<td>长城杯（CCB）逆向方向</td>
+</tr>
+<tr class="even">
+<td>题名</td>
+<td>dump</td>
+</tr>
+<tr class="odd">
+<td>考点</td>
+<td>字符编码算法逆向（哈夫曼树查表）</td>
+</tr>
+<tr class="even">
+<td>附件</td>
+<td><code>re.exe</code>（17 KB，MSVC x64 控制台程序）、<code>flag</code>（22 字节密文）</td>
+</tr>
+<tr class="odd">
+<td>难度</td>
+<td>中等</td>
+</tr>
+</tbody>
+</table>
+<h3 id="最终-flag">最终 Flag</h3>
+<div class="highlight"><pre><code>flag{MTczMDc4MzQ2Ng==}</code></pre></div>
+<p>内层 Base64 解出来是 <code>1730783466</code>。</p>
+<hr />
+<h3 id="解题过程">解题过程</h3>
+<h4 id="先摸清附件">1. 先摸清附件</h4>
+<div class="highlight"><pre><code>flag      22 字节，开头为：23 29 1e 24 38 0e ...
+re.exe    17 KB，PE32+ x64，MSVC 编译</code></pre></div>
+<p><code>re.exe</code> 里有一组挑衅字符串（干扰项）：</p>
+<div class="highlight"><pre><code>Stop reversing the binary
+Reconsider your life choices
+And go touch some grass</code></pre></div>
+<p>以及一个 <code>%02x</code> 格式化串——说明它会把结果按十六进制打印出来。</p>
+<h4 id="黑盒试探">2. 黑盒试探</h4>
+<p>直接带参数运行：</p>
+<div class="highlight"><pre><code>&gt; re.exe hello
+252229292c
+
+&gt; re.exe abc
+1e1f20
+
+&gt; re.exe cba
+201f1e
+
+&gt; re.exe aaaa
+1e1e1e1e</code></pre></div>
+<p>规律很明显：</p>
+<ul>
+<li><strong>一个字符 → 一个字节</strong></li>
+<li><strong>和位置无关</strong>（<code>abc</code> / <code>cba</code> 只是顺序不同）</li>
+<li><strong>可重复</strong>（<code>aaaa</code> 四个相同字节）</li>
+</ul>
+<p>也就是说：这是个<strong>逐字符查表替换</strong>，<code>a→0x1e</code>、<code>b→0x1f</code>、<code>c→0x20</code>、<code>h→0x25</code>……</p>
+<h4 id="静态分析确认">3. 静态分析确认</h4>
+<p>反汇编 <code>0x140001600</code> 处的函数，可以看到它在一个二叉树上做查找：</p>
+<div class="highlight"><pre><code>cmp byte ptr [rbx + 0x10], sil     ; 比较节点上的符号
+je  0x14000176d                     ; 命中，返回该节点的编码</code></pre></div>
+<p>节点结构 0x20 字节：<code>+0x00</code> 左子树、<code>+0x08</code> 右子树、<code>+0x10</code> 符号、<code>+0x18</code> 编码。</p>
+<p>主函数 <code>0x1400017e0</code> 里，<code>0x140001844</code> 开始连续压入 <strong>57 个字节</strong>的符号表：</p>
+<div class="highlight"><pre><code>a7 db d8 d9 de df dc dd d2 d3 d0 d1 d6 d7 d4 d5 ca cb c8 c9 ce cf cc cd
+c2 c3 c0 ab a8 fb f8 f9 fe ff fc fd f2 f3 f0 f1 f6 f7 f4 f5 ea eb e8 e9
+ee ef ec ed e2 e3 e0 e1 e7</code></pre></div>
+<p>每个符号配相同的权重，构建成哈夫曼树。然后对 <code>argv[1]</code> 逐字符查树，把编码（0~0x39）作为字节打印。</p>
+<p><strong>关键点</strong>：编码值只由字符本身决定，所以可以完全绕开树的构造，直接黑盒建表。</p>
+<h4 id="自动化建表并反查">4. 自动化建表并反查</h4>
+<div class="highlight"><pre class="python"><code>import subprocess
+from pathlib import Path
+
+# 在附件解压目录（包含 bin 文件夹）运行
+folder = Path.cwd() / &quot;bin&quot;
+exe = folder / &quot;re.exe&quot;
+
+code_of = {}
+for b in range(32, 127):                 # 可打印 ASCII
+    ch = chr(b)
+    out = subprocess.run([str(exe), ch * 2], capture_output=True, text=True).stdout.strip()
+    code_of[ch] = int(out[:2], 16)       # 取第一个字节
+
+rev = {}
+for ch, c in code_of.items():
+    rev.setdefault(c, []).append(ch)
+
+data = (folder / &quot;flag&quot;).read_bytes()
+print(&quot;&quot;.join(rev[b][0] if len(rev[b]) == 1 else &quot;?&quot; for b in data))</code></pre></div>
+<p>输出：</p>
+<div class="highlight"><pre><code>flag{MTczMDc?MzQ2Ng==}</code></pre></div>
+<p>第 13 位是 <code>?</code> —— 因为它的编码是 <code>0x00</code>。</p>
+<h4 id="为什么第-13-位是-0x00">5. 为什么第 13 位是 0x00</h4>
+<p><code>0x00</code> 是<strong>"字符不在那张 57 字节符号表里"时的默认返回值</strong>，所以它对应一整批字符，无法从密文唯一确定。</p>
+<p>这正是题目提示存在的意义：</p>
+<blockquote>
+<p>正确的 flag 长度为 22，第 13 位为 <code>4</code>。</p>
+</blockquote>
+<p>补上 <code>4</code> 之后：</p>
+<div class="highlight"><pre><code>flag{MTczMDc4MzQ2Ng==}</code></pre></div>
+<p>长度 22 ✓，第 13 位 <code>4</code> ✓。</p>
+<h4 id="验证">6. 验证</h4>
+<p>把候选 flag 丢回 <code>re.exe</code> 重新编码：</p>
+<div class="highlight"><pre><code>re.exe &quot;flag{MTczMDc4MzQ2Ng==}&quot;
+-&gt; 23 29 1e 24 38 0e 15 20 37 0e 05 20 00 0e 37 12 1d 0f 24 01 01 39</code></pre></div>
+<p>与 <code>flag</code> 文件 <strong>22 字节完全一致</strong>，零差异。</p>
+<p>顺带把花括号里的内容 Base64 解一下：</p>
+<div class="highlight"><pre><code>MTczMDc4MzQ2Ng==  -&gt;  1730783466</code></pre></div>
+<hr />
+<h3 id="复盘">复盘</h3>
+<p>这道题的核心是<strong>看出它是无状态查表</strong>。</p>
+<ol type="1">
+<li>先黑盒测几个字符串，发现 1 字符 → 1 字节、与顺序无关</li>
+<li>立刻放弃静态构造树，改成枚举建表</li>
+<li>对多值映射（<code>0x00</code>）用题目提示消歧</li>
+</ol>
+<p><strong>踩坑点</strong>：如果一上来就照着反汇编去重建哈夫曼树（节点平衡、权重比较那一堆 <code>sift</code> 操作），会绕很大一圈；实际上黑盒建表只要 95 次调用、几秒钟。</p>
+<p><strong>通用经验</strong>：遇到"输入字符 → 输出固定字节"的题，先做黑盒枚举建表，比读汇编快一个数量级；只有编码和位置/上下文有关时，才需要真正还原算法。</p>
+<h2 id="ezcsky">2. ezCsky</h2>
+<blockquote>
+<p>某个新能源汽车使用了国产的交叉编译链对 tbox 的固件程序进行了编译，你能通过逆向发现其中的秘密吗？</p>
+</blockquote>
+<p><a href="https://raw.githubusercontent.com/CTF-Archives/2024-CCB-CISCN-Quals/main/attachments/ezCsky.zip">下载原题附件</a></p>
+<h3 id="识别架构">1. 识别架构</h3>
+<div class="highlight"><pre class="console"><code>$ file ezCsky
+ELF 32-bit LSB executable, version 1 (SYSV), dynamically linked, interpreter /lib/ld.so.1</code></pre></div>
+<p>ELF 头与节名暴露身份：</p>
+<table>
+<thead>
+<tr class="header">
+<th>项</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>EI_CLASS</td>
+<td>ELFCLASS32</td>
+</tr>
+<tr class="even">
+<td>EI_DATA</td>
+<td>ELFDATA2LSB</td>
+</tr>
+<tr class="odd">
+<td>e_machine</td>
+<td><code>0x27</code>（readelf 显示为 MCORE）</td>
+</tr>
+<tr class="even">
+<td>特殊节</td>
+<td><code>.csky.attributes</code></td>
+</tr>
+<tr class="odd">
+<td>编译器</td>
+<td>GCC: (Buildroot -g5fe9fbd) 6.3.0</td>
+</tr>
+</tbody>
+</table>
+<p>符号表里的构建路径含 <code>c-sky/buildroot</code>，确认是 C-SKY（平头哥）ABI v2 的 32 位程序。</p>
+<h3 id="符号表未剥离">2. 符号表未剥离</h3>
+<div class="highlight"><pre><code>rc4_init     0x8654
+rc4_crypt    0x870c
+swap         0x8624
+xor          0x85d8
+check        0x87dc
+cmp_result   0x8828
+main         0x8888</code></pre></div>
+<p>字符串：</p>
+<div class="highlight"><pre><code>testkey
+error1 / error2
+You enter a true flag!</code></pre></div>
+<p>从 <code>rc4_init</code>、<code>rc4_crypt</code> 和 <code>testkey</code> 可以判断，程序使用了 RC4。</p>
+<h3 id="定位密文">3. 定位密文</h3>
+<p><code>.rodata</code>（0x8a74，长 0x56）：</p>
+<div class="highlight"><pre><code>0x8a74  &quot;error2\0\0&quot; &quot;error1\0\0&quot;
+0x8a88  &quot;You enter a true flag!\0\0&quot;
+0x8aa0  96 8f b8 08 5d a7 68 44 f2 64 92 64 42 7a 78 e6
+0x8ab0  ea c2 78 b8 63 9e 5b 3d d9 28 3f c8 73 06 ee 6b
+0x8ac0  8d 0c 4b a3 23 ae ca 40 ed d1</code></pre></div>
+<p>0x8aa0 到节末尾正好 42 字节，即比较用的密文。</p>
+<h3 id="还原调用链">4. 还原调用链</h3>
+<p><code>.text</code> 字面量池：</p>
+<div class="highlight"><pre><code>0x8960 -&gt; 0x8aa0   密文
+0x8970 -&gt; 0x8a80   &quot;error1&quot;
+0x897c -&gt; check()
+0x8980 -&gt; rc4_init()
+0x8984 -&gt; rc4_crypt()
+0x8988 -&gt; cmp_result()
+0x898c -&gt; 0x8a88   &quot;You enter a true flag!&quot;</code></pre></div>
+<p><code>check()</code> 内部又调用 <code>swap()</code>（字面量池 0x87d8 -&gt; 0x8624）。</p>
+<p>流程：</p>
+<div class="highlight"><pre><code>输入(42字节) -&gt; check() -&gt; swap() -&gt; rc4_init(&quot;testkey&quot;) + rc4_crypt() -&gt; cmp_result()</code></pre></div>
+<h3 id="确认-swap-的性质">5. 确认 swap 的性质</h3>
+<p>先用 RC4 解一遍，看末字节：</p>
+<div class="highlight"><pre><code>RC4(testkey) 解密:
+0a 0d 06 1c 1f 54 56 53 57 51 00 03 1d 14 58 56 ...
+... 0c 08 00 01 00 03 00 4f 7d
+                                    ↑ 0x7d = &#39;}&#39;</code></pre></div>
+<p>末字节是 <code>0x7d</code>，与「最后一位是 <code>}</code>」吻合。末字节吻合，给出了检验 RC4 层的线索。根据 <code>swap()</code> 的相邻字节异或逻辑，可从后往前恢复原文。</p>
+<div class="highlight"><pre><code>p[n-1] = c[n-1]
+p[i]   = c[i] ^ p[i+1]      (i 从 n-2 递减到 0)</code></pre></div>
+<h3 id="解密">6. 解密</h3>
+<div class="highlight"><pre class="python"><code>def rc4(key, data):
+    S = list(range(256)); j = 0
+    for i in range(256):
+        j = (j + S[i] + key[i % len(key)]) &amp; 0xFF
+        S[i], S[j] = S[j], S[i]
+    out = bytearray(); i = j = 0
+    for b in data:
+        i = (i + 1) &amp; 0xFF
+        j = (j + S[i]) &amp; 0xFF
+        S[i], S[j] = S[j], S[i]
+        out.append(b ^ S[(S[i] + S[j]) &amp; 0xFF])
+    return bytes(out)
+
+cipher = bytes.fromhex(&quot;968fb8085da76844f2649264427a78e6&quot;
+                       &quot;eac278b8639e5b3dd9283fc87306ee6b&quot;
+                       &quot;8d0c4ba323aeca40edd1&quot;)
+
+mid = rc4(b&quot;testkey&quot;, cipher)
+p = bytearray(mid)
+for i in range(len(p) - 2, -1, -1):
+    p[i] ^= p[i + 1]
+print(bytes(p).decode())</code></pre></div>
+<p>输出：</p>
+<div class="highlight"><pre><code>flag{d0f5b330-9a74-11ef-9afd-acde48001122}</code></pre></div>
+<h3 id="验证-1">7. 验证</h3>
+<p>正向回代：</p>
+<div class="highlight"><pre class="python"><code>n = len(p)
+c = bytes(p[i] ^ p[i+1] for i in range(n-1)) + p[-1:]
+assert rc4(b&quot;testkey&quot;, c) == cipher</code></pre></div>
+<div class="highlight"><pre><code>回代结果: 96 8f b8 08 5d a7 68 44 f2 64 92 64 42 7a 78 e6
+          ea c2 78 b8 63 9e 5b 3d d9 28 3f c8 73 06 ee 6b
+          8d 0c 4b a3 23 ae ca 40 ed d1
+原文密文: 完全一致</code></pre></div>
+<h3 id="flag">Flag</h3>
+<div class="highlight"><pre><code>flag{d0f5b330-9a74-11ef-9afd-acde48001122}</code></pre></div>
+</div><footer class="article-end"><span class="eyebrow">THANKS FOR READING</span><p>感谢你，读到了这里。</p><div><a class="text-link" href="/archives/?v=20261115-alpine-meadow"><svg class="icon " width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg> 回到文章归档</a><button type="button" class="text-link copy-link js-only">复制文章链接 <svg class="icon " width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></button></div><span class="copy-status" role="status" aria-live="polite"></span></footer></article><aside class="article-sidebar"><div class="toc"><span class="eyebrow">ON THIS PAGE</span><h2>文章目录</h2><nav aria-label="文章目录"><a href="#dump">1. dump</a><a href="#ezcsky">2. ezCsky</a></nav><a class="toc-top" href="#top">回到顶部 ↑</a></div><div class="reading-note"><svg class="icon " width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 2.7 7.3L22 12l-7.3 2.7L12 22l-2.7-7.3L2 12l7.3-2.7Z"/></svg><p>每一次记录，<br>都是成长的回声。</p></div></aside></div></main><footer class="site-footer shell"><div><a class="footer-brand" href="/">Taffy.</a><span>One Piece是真实存在的</span></div><div class="footer-meta"><span>© 2026 Taffy</span><a href="https://github.com/cfy42568b-cmd" target="_blank" rel="noopener noreferrer">GitHub <svg class="icon " width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a><a href="#top" aria-label="返回顶部">回到顶部 ↑</a></div></footer>
+    <dialog class="search-dialog" aria-labelledby="search-title"><div class="search-heading"><h2 id="search-title">找一篇文章</h2><button type="button" class="icon-button" data-search-close aria-label="关闭搜索"><svg class="icon " width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div><label class="search-field"><svg class="icon " width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input type="search" id="article-search" placeholder="搜索标题、内容或关键词…" aria-label="搜索标题、内容或关键词" autocomplete="off"></label><p class="search-status" role="status" aria-live="polite">共 5 篇文章</p><div class="search-results"><a class="search-result" href="/2026/12/07/ctf-writeups/" data-search-text="12.7题 长城杯 ctf 逆向 dump ezcsky rc4 哈夫曼"><span><strong>12.7题</strong><small>2026.12.07 · CTF 题解</small></span><svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a><a class="search-result" href="/2026/11/18/banyan-corner/" data-search-text="榕影街角 榕树 城市 废墟 建模 微缩 Three.js"><span><strong>榕影街角</strong><small>2026.11.18 · 程序设计</small></span></a><a class="search-result" href="/2026/11/15/alpine-meadow/" data-search-text="山间牧歌 Three.js 3D 微缩 牧场 山泉 瀑布 雪山 木屋 溪流 牛羊 交互 程序设计 Alpine Meadow"><span><strong>山间牧歌：用 Three.js 搭建一个山地牧场小镇</strong><small>2026.11.15 · 程序设计</small></span><svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a><a class="search-result" href="/2026/11/03/qiangwang-cup-reflections/" data-search-text="强网杯后有感 ctf 团队赛 第六名 天宫 比赛 这是我第一次参加ctf团队赛，最开始打到了第六名，以为是我们很有实力，结果是大佬还没来参赛呢。。。这次比赛让我看到了我与天宫的差距，也让我了解到了比赛的黑暗面😱😱😱😱"><span><strong>强网杯后有感</strong><small>2026.11.03 · CTF 随笔</small></span><svg class="icon " width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a><a class="search-result" href="/2026/10/22/hello-world/" data-search-text="hello world 博客 第一篇 我的第一个程序设计 花之门 透明门 彩色纸片 交互 在线体验 cbh.taffy"><span><strong>Hello World · 我的第一个程序设计</strong><small>2026.10.22 · 博客起点 / 程序设计</small></span><svg class="icon " width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a><p class="search-empty" hidden>还没有找到相关笔记，换个关键词试试吧。</p></div><p class="search-hint"><kbd>Esc</kbd> 关闭 <span>·</span> <kbd>/</kbd> 快速搜索</p></dialog></body></html>
